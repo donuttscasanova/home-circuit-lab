@@ -48,7 +48,19 @@ svg{width:100%;height:auto;background:var(--bg);border:1px solid var(--line);bor
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--mute);margin:6px 0}
 .legend i{display:inline-block;width:22px;height:6px;border-radius:3px;vertical-align:middle;margin-right:5px}
 ul.msg{margin:8px 0 0;padding-left:18px}
-ul.msg li.bad{color:var(--bad)}ul.msg li.ok{color:var(--ok)}ul.msg li.info{color:var(--mute)}
+ul.msg li.bad{color:var(--bad)}ul.msg li.ok{color:var(--ok)}ul.msg li.info{color:var(--mute)}ul.msg li.warn{color:var(--warn)}
+.sb{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
+.sb .g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.sb label{display:block;font-size:.88rem;color:var(--mute)}
+.sb select{width:100%;padding:7px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.sb input[type=range]{width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.chips button{font-size:.85rem;padding:4px 8px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
+.big div{border:1px solid var(--line);border-radius:8px;padding:6px 10px}.big strong{display:block;font-size:1.25rem}.big span{font-size:.8rem;color:var(--mute)}
+.bar{margin:8px 0}.bar .t{display:flex;justify-content:space-between;font-size:.9rem}
+.bar .track{height:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.bar .fill{height:100%;background:var(--ok)}.bar .fill.warn{background:var(--warn)}.bar .fill.bad{background:var(--bad)}
+.hot{stroke:var(--bad)!important;stroke-width:6}.warm{stroke:var(--warn)!important;stroke-width:5}
 ol{margin:6px 0 0;padding-left:20px}
 footer{padding-bottom:28px;color:var(--mute);font-size:.85rem}
 </style>
@@ -70,6 +82,15 @@ footer{padding-bottom:28px;color:var(--mute);font-size:.85rem}
     <div class="tabs" id="tabs"></div>
     <p id="goal"></p>
     <div class="legend"><span><i style="background:var(--wl)"></i>สายไฟ L (น้ำตาล)</span><span><i style="background:var(--wn)"></i>สาย N (ฟ้า)</span><span><i style="background:var(--wg)"></i>สายดิน (เขียวแถบเหลือง)</span></div>
+    <div class="sb" id="sbox" hidden>
+      <div class="g">
+        <label>มิเตอร์<select id="sbm"></select></label>
+        <label>เบรกเกอร์ของวงจร<select id="sbb"></select></label>
+        <label>ขนาดสายไฟ<select id="sbw"></select></label>
+        <label>ความยาวสาย <b id="sbl">20</b> เมตร<input id="sblen" type="range" min="1" max="100" value="20"></label>
+      </div>
+      <div class="chips" id="sba"></div>
+    </div>
     <svg id="board" viewBox="0 0 640 330" role="img" aria-label="กระดานต่อวงจร"></svg>
     <div class="btns">
       <button id="brk" class="go"></button>
@@ -78,6 +99,7 @@ footer{padding-bottom:28px;color:var(--mute);font-size:.85rem}
     </div>
     <p id="hint" hidden></p>
     <ul class="msg" id="msg" aria-live="polite"></ul>
+    <div id="sbres"></div>
   </section>
   <section>
     <h2>ลำดับการทำงานของช่างไฟจริง</h2>
@@ -124,11 +146,89 @@ const levels = [
   {n:"4 รวมทั้งห้อง", g:true, parts:[mk.src(true), mk.sw("W1",230,30), mk.lamp("P1",440,40), mk.sock("K1",450,150)],
    goal:"หลอดคุมด้วยสวิตช์ ส่วนปลั๊กต้องมีไฟตลอด และต่อสายดินครบ",
    hint:"L แตกสองทาง: ไปสวิตช์ และไปปลั๊กขา L ส่วน N กับ G แยกไปหลอดและปลั๊กตามชื่อขั้ว",
-   why:"นี่คือวงจรห้องนอนทั่วไป ทุกอย่างต่อขนานกันที่ L และ N เดียวกัน มีเพียงหลอดที่ผ่านสวิตช์"}
+   why:"นี่คือวงจรห้องนอนทั่วไป ทุกอย่างต่อขนานกันที่ L และ N เดียวกัน มีเพียงหลอดที่ผ่านสวิตช์"},
+  {n:"5 บ้านจริง (ตั้งค่าได้)", sb:1, g:false,
+   get parts(){ return [mk.src(false), ...sb.apps.map(a => mk.app(a))]; },
+   goal:"เลือกมิเตอร์ เบรกเกอร์ และสาย แล้ววางเครื่องใช้ไฟฟ้าลงกระดาน ต่อสายทุกตัว เปิดเบรกเกอร์ แล้วดูว่าสายร้อน แรงดันตก หรือเบรกเกอร์ตัดไหม กดที่ไฟกลมของเครื่องเพื่อเปิด/ปิดเครื่องนั้น",
+   hint:"แต่ละเครื่องมี 2 ขั้ว ต่อขั้วหนึ่งเข้า L และอีกขั้วเข้า N ของตู้ ลองใส่แอร์กับเครื่องทำน้ำอุ่นพร้อมกัน หรือใช้สาย 1.5 ตร.มม. กับเบรกเกอร์ใหญ่ๆ แล้วดูว่าเกิดอะไรขึ้น",
+   why:""}
 ];
 
 /* ===== 3) สถานะของเกม ===== */
-let li=0, wires=[], sel=null, on=false, swOn={}, msgs=[], lit={};
+let li=0, wires=[], sel=null, on=false, swOn={}, msgs=[], lit={}, sbr=null;
+
+/* ===== ข้อมูลโหมดบ้านจริง (ชุดเดียวกับหน้า 1 และ 3) d = ควรแยกวงจรเฉพาะ ===== */
+const V = 220, RHO = 0.0175;
+const meters = [{n:"5(15) A", i:15}, {n:"15(45) A", i:45}, {n:"30(100) A", i:100}];
+const brks   = [10, 16, 20, 25, 32, 40, 50];
+const cab    = [{a:1.5, i:15}, {a:2.5, i:21}, {a:4, i:28}, {a:6, i:36}, {a:10, i:50}];
+const APPS = [
+  {n:"หลอด LED", s:"LED", p:10}, {n:"พัดลม", s:"พัดลม", p:50}, {n:"ทีวี", s:"ทีวี", p:100},
+  {n:"ตู้เย็น", s:"ตู้เย็น", p:150}, {n:"หม้อหุงข้าว", s:"หุงข้าว", p:700}, {n:"แอร์ 12,000 BTU", s:"แอร์", p:1100, d:1},
+  {n:"เตารีด", s:"เตารีด", p:1000}, {n:"กาต้มน้ำ", s:"กาต้มน้ำ", p:1800}, {n:"เครื่องทำน้ำอุ่น", s:"ทำน้ำอุ่น", p:4500, d:1}
+];
+const sb = {apps:[], n:0};
+mk.app = a => ({id:a.id, type:"app", x:a.x, y:a.y, w:112, h:56, a, terms:[T(a.id,"a",a.x,a.y+18,-1), T(a.id,"b",a.x,a.y+38,-1)]});
+const sbSel = () => ({m:meters[$("sbm").value], b:brks[$("sbb").value], w:cab[$("sbw").value], len:+$("sblen").value});
+$("sbm").innerHTML = meters.map((m,k) => `<option value="${k}">${m.n}</option>`).join("");
+$("sbb").innerHTML = brks.map((b,k) => `<option value="${k}">${b} A</option>`).join("");
+$("sbw").innerHTML = cab.map((w,k) => `<option value="${k}">${w.a} ตร.มม. (รับ ${w.i} A)</option>`).join("");
+$("sbm").value = 1; $("sbb").value = 1; $("sbw").value = 1;
+$("sba").innerHTML = APPS.map((a,k) => `<button data-sa="${k}">+ ${a.n} ${a.p} W</button>`).join("") + `<button data-sa="x">ลบเครื่องล่าสุด</button>`;
+
+/* คำนวณวงจรบ้านจริงด้วยกฎของโอห์ม (วิธีเดียวกับหน้า 1) */
+function sbCalc(){
+  const s = sbSel(), fc = comps("closed"), gl = fc("S.L"), gn = fc("S.N");
+  if (gl === gn) return {trip:true};
+  let P = 0; const un = [];
+  sb.apps.forEach(p => {
+    const a = fc(p.id+".a"), b = fc(p.id+".b");
+    p.ok = (a===gl && b===gn) || (a===gn && b===gl);
+    if (!p.ok) un.push(p.s); else if (swOn[p.id]) P += p.p;
+  });
+  if (!P) return {P:0, un, s};
+  const Rl = V*V/P, Rw = RHO*2*s.len/s.w.a, I = V/(Rl+Rw), drop = I*Rw;
+  return {P, un, s, I, Vl:V-drop, pct:drop/V*100, Pw:I*I*Rw, Pa:(V-drop)*I};
+}
+
+function refreshSB(){
+  const r = sbCalc(), m = []; lit = {}; sbr = r.trip ? null : r;
+  if (r.trip){
+    on = false;
+    m.push(["bad","ลัดวงจร! สาย L ไปเจอ N โดยไม่ผ่านเครื่องใช้ไฟฟ้า กระแสพุ่งสูง เบรกเกอร์จึงตัดอัตโนมัติ"]);
+  } else {
+    const s = r.s;
+    if (r.un.length) m.push(["info","ยังต่อสายไม่ครบ: "+r.un.join(", ")+" (ขั้วหนึ่งเข้า L อีกขั้วเข้า N)"]);
+    if (r.P){
+      if (on && r.I > s.b){ on = false; m.push(["bad",`เบรกเกอร์ ${s.b} A ตัดวงจร เพราะกระแส ${r.I.toFixed(1)} A เกินพิกัด ลดโหลดหรือเปลี่ยนขนาดเบรกเกอร์ให้เหมาะแล้วลองใหม่`]); }
+      if (r.I > s.w.i) m.push(["bad",`กระแส ${r.I.toFixed(1)} A เกินที่สาย ${s.w.a} ตร.มม. รับได้ (${s.w.i} A) สายร้อนจัด เสี่ยงฉนวนละลายและไฟไหม้`]);
+      if (r.I > s.m.i) m.push(["bad",`กระแสเกินพิกัดมิเตอร์ ${s.m.n}`]);
+      if (s.b > s.w.i) m.push(["bad",`เบรกเกอร์ ${s.b} A ใหญ่กว่าที่สายรับได้ (${s.w.i} A) สายอาจไหม้ก่อนเบรกเกอร์ตัด`]);
+      if (r.pct > 5) m.push(["warn",`แรงดันตก ${r.pct.toFixed(1)}% เครื่องใช้ไฟฟ้าได้ ${r.Vl.toFixed(0)} V จึงได้กำลังจริงเพียง ${r.Pa.toFixed(0)} W จาก ${r.P} W ลองใช้สายใหญ่ขึ้นหรือสั้นลง`]);
+      if (s.w.a < 2.5) m.push(["warn","วงจรที่มีเครื่องใช้ไฟฟ้า ควรใช้สายอย่างน้อย 2.5 ตร.มม."]);
+      const act = sb.apps.filter(p => p.ok && swOn[p.id]), ds = act.filter(p => p.d);
+      if (ds.length && act.length > 1) m.push(["warn", ds[0].n+" ควรแยกวงจรเฉพาะของตัวเอง ไม่ควรรวมกับเครื่องอื่น"]);
+      if (on) sb.apps.forEach(p => lit[p.id] = (p.ok && swOn[p.id]) ? r.Vl/V : 0);
+    } else if (on && sb.apps.length) m.push(["info","ยังไม่มีเครื่องใช้ไฟฟ้าที่ต่อสายครบและเปิดอยู่"]);
+    if (!on && r.P) m.unshift(["info","เบรกเกอร์ปิดอยู่ ด้านล่างคือผลคำนวณล่วงหน้า กดเปิดเบรกเกอร์เพื่อทดสอบจริง"]);
+    if (!sb.apps.length) m.push(["info","เลือกเครื่องใช้ไฟฟ้าด้านบนแล้วกด + เพื่อวางลงกระดาน"]);
+    else if (on && r.P && !m.length) m.push(["ok","ทุกอย่างอยู่ในเกณฑ์ปลอดภัย"]);
+  }
+  msgs = m; draw();
+}
+
+function sbPanel(){
+  const r = sbr; if (!r || !r.P) return "";
+  const s = r.s, bar = (t,I,lim) => { const q=I/lim, c=q>1?"bad":q>.8?"warn":"";
+    return `<div class="bar"><div class="t"><span>${t}</span><span>${I.toFixed(1)} / ${lim} A</span></div><div class="track"><div class="fill ${c}" style="width:${Math.min(q,1)*100}%"></div></div></div>`; };
+  return `<div class="big"><div><strong>${r.I.toFixed(1)} A</strong><span>กระแสรวม</span></div><div><strong>${r.Vl.toFixed(0)} V</strong><span>แรงดันที่เครื่องใช้ไฟฟ้า</span></div><div><strong>${r.Pw.toFixed(0)} W</strong><span>ความร้อนในสาย</span></div><div><strong>${r.pct.toFixed(1)}%</strong><span>แรงดันตก</span></div></div>`
+    + bar("เทียบกับเบรกเกอร์", r.I, s.b) + bar("เทียบกับสายไฟ", r.I, s.w.i) + bar("เทียบกับมิเตอร์", r.I, s.m.i);
+}
+
+function appSvg(p){
+  const a = p.a, o = swOn[a.id], b = lit[a.id] || 0;
+  return `<g data-sw="${a.id}" style="cursor:pointer"><rect x="${p.x}" y="${p.y}" width="112" height="56" fill="transparent"/><circle class="bulb" cx="${p.x+96}" cy="${p.y+28}" r="9"/><circle cx="${p.x+96}" cy="${p.y+28}" r="9" fill="var(--live)" opacity="${b}"/></g><text class="t" x="${p.x+14}" y="${p.y+24}" font-size="12">${a.s}</text><text class="t" x="${p.x+14}" y="${p.y+42}" font-size="11">${a.p} W${o?"":" (ปิด)"}</text>`;
+}
 const L = () => levels[li];
 const terms = () => L().parts.flatMap(p => p.terms);
 const tmap = () => Object.fromEntries(terms().map(t => [t.id, t]));
@@ -169,6 +269,7 @@ function power(){
 }
 
 function refresh(){
+  if (L().sb) return refreshSB();
   if (on){
     const r = power();
     if (r.trip){ on=false; lit={}; msgs=[["bad","ลัดวงจร! สาย L ไปเจอ N (หรือสายดิน) โดยไม่ผ่านโหลด กระแสพุ่งสูง เบรกเกอร์จึงตัดอัตโนมัติ"]]; }
@@ -183,6 +284,7 @@ function refresh(){
 /* ===== 5) วาดกระดานเป็น SVG ===== */
 function draw(){
   const l=L(), tm=tmap(); let s="";
+  const heat = (l.sb && on && sbr && sbr.P) ? sbr.I / sbr.s.w.i : 0;   // สัดส่วนกระแสเทียบกับที่สายรับได้
   l.parts.forEach(p => {
     s += `<rect class="part" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="8"/>`;
     if (p.type==="src") s += `<text class="t" x="${p.x+50}" y="${p.y+20}" text-anchor="middle" font-weight="600">ตู้เบรกเกอร์</text><text class="t" x="${p.x+50}" y="${p.y+p.h-14}" text-anchor="middle">เบรกเกอร์ ${on?"ON":"OFF"}</text>`;
@@ -190,6 +292,7 @@ function draw(){
       const y=p.y+28, o=swOn[p.id];
       s += `<g data-sw="${p.id}" style="cursor:pointer"><rect x="${p.x}" y="${p.y}" width="90" height="56" fill="transparent"/><line class="lev" x1="${p.x+20}" y1="${y}" x2="${p.x+70}" y2="${o?y:y-20}"/></g><text class="t" x="${p.x+45}" y="${p.y-8}" text-anchor="middle">สวิตช์ ${o?"ON":"OFF"} (กดสลับ)</text>`;
     }
+    if (p.type==="app") s += appSvg(p);
     if (p.type==="lamp") s += `<circle class="bulb ${lit[p.id]?"lit":""}" cx="${p.x+68}" cy="${p.y+28}" r="16"/><text class="t" x="${p.x+68}" y="${p.y+74}" text-anchor="middle">หลอดไฟ</text>`;
     if (p.type==="sock") s += `<text class="t" x="${p.x+55}" y="${p.y-8}" text-anchor="middle">ปลั๊กไฟ</text><circle class="bulb ${lit[p.id]?"lit":""}" cx="${p.x+78}" cy="${p.y+65}" r="22"/><text class="t" x="${p.x+78}" y="${p.y+69}" text-anchor="middle">พัดลม</text>`;
     p.terms.forEach(t => {
@@ -202,7 +305,7 @@ function draw(){
   wires.forEach((w,i) => {
     const a=tm[w[0]], b=tm[w[1]], c=a.c||b.c||"L";
     const d = `M${a.x} ${a.y}C${a.x+a.s*60} ${a.y} ${b.x+b.s*60} ${b.y} ${b.x} ${b.y}`;
-    s += `<path class="w w${c}" d="${d}"/>` + (c==="G" ? `<path class="wy" d="${d}"/>` : "") + `<path class="hit" data-w="${i}" d="${d}"/>`;
+    s += `<path class="w w${c} ${heat>1?"hot":heat>.8?"warm":""}" d="${d}"/>` + (c==="G" ? `<path class="wy" d="${d}"/>` : "") + `<path class="hit" data-w="${i}" d="${d}"/>`;
   });
   terms().forEach(t => {
     s += `<circle class="term ${sel===t.id?"sel":""}" cx="${t.x}" cy="${t.y}" r="7" pointer-events="none"/><circle data-t="${t.id}" cx="${t.x}" cy="${t.y}" r="10" fill="transparent" style="cursor:pointer"/>`;
@@ -210,6 +313,7 @@ function draw(){
   $("board").innerHTML = s;
   $("msg").innerHTML = msgs.map(m => `<li class="${m[0]}">${m[1]}</li>`).join("");
   $("brk").textContent = on ? "ปิดเบรกเกอร์" : "เปิดเบรกเกอร์ (ทดสอบ)";
+  $("sbres").innerHTML = l.sb ? sbPanel() : "";
 }
 
 /* ===== 6) ปฏิกิริยาเมื่อผู้ใช้กด ===== */
@@ -236,6 +340,7 @@ $("hintb").onclick = () => {
 
 function setLevel(k){
   li=k; wires=[]; sel=null; on=false; msgs=[]; lit={};
+  sb.apps=[]; sb.n=0; sbr=null; $("sbox").hidden = !L().sb;
   swOn={}; L().parts.filter(p=>p.type==="sw").forEach(p => swOn[p.id]=true);
   $("goal").textContent = "โจทย์: " + L().goal;
   $("hint").textContent = "คำใบ้: " + L().hint; $("hint").hidden=true; $("hintb").setAttribute("aria-pressed","false");
@@ -243,6 +348,23 @@ function setLevel(k){
   refresh();
 }
 $("tabs").addEventListener("click", e => { const b=e.target.closest("[data-l]"); if (b) setLevel(+b.dataset.l); });
+/* โหมดบ้านจริง: เพิ่ม/ลบเครื่องใช้ไฟฟ้า และเปลี่ยนมิเตอร์ เบรกเกอร์ สาย ความยาว */
+$("sba").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (on){ msgs=[["bad","ปิดเบรกเกอร์ก่อนเพิ่มหรือลบเครื่องใช้ไฟฟ้า"]]; draw(); return; }
+  if (b.dataset.sa === "x"){
+    const a = sb.apps.pop();
+    if (a) wires = wires.filter(w => !w[0].startsWith(a.id+".") && !w[1].startsWith(a.id+"."));
+  } else if (sb.apps.length < 8){
+    const A = APPS[+b.dataset.sa], i = sb.apps.length, id = "A"+(++sb.n);
+    sb.apps.push({id, ...A, x:300+(i%2)*170, y:20+Math.floor(i/2)*74});
+    swOn[id] = true;
+  }
+  msgs=[]; refresh();
+});
+["sbm","sbb","sbw","sblen"].forEach(id => $(id).addEventListener("input", () => {
+  $("sbl").textContent = $("sblen").value; refresh();
+}));
 setLevel(0);
 </script>
 </body>
