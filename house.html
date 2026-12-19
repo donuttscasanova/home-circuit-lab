@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ต่อไฟจากหม้อแปลงถึงปลั๊ก</title>
+<style>
+:root{
+  --bg:#eef2f6; --card:#ffffff; --ink:#0f2a43; --mute:#5a6b7b; --line:#d3dce5;
+  --live:#e8b100; --ok:#1b7f4b; --warn:#b26a00; --bad:#c62828;
+  --wl:#8a5a2b; --wn:#1f6fd1; --wg:#1b7f4b; --wy:#f2c200; color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c1722; --card:#13263a; --ink:#e6eef6; --mute:#93a6b8; --line:#26405a;
+    --live:#f5c518; --ok:#4cc38a; --warn:#f0a53a; --bad:#ff6b6b;
+    --wl:#d79b61; --wn:#5aa2ff; --wg:#4cc38a; --wy:#f5c518;
+  }
+}
+*{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai","Sarabun",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6}
+nav{display:flex;flex-wrap:wrap;gap:6px;max-width:1080px;margin:auto;padding:12px 20px 0}
+nav a{padding:6px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;background:var(--card);font-size:.9rem}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+header,main,footer{max-width:1080px;margin:auto;padding-left:20px;padding-right:20px}
+header{padding-top:18px}h1{margin:0;font-size:1.7rem}
+header p{margin:6px 0 0;color:var(--mute);max-width:66ch}
+main{padding-top:14px;padding-bottom:28px;display:grid;gap:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+h2{margin:0 0 8px;font-size:1.05rem}
+label{display:block;font-size:.88rem;color:var(--mute)}
+select{width:100%;padding:7px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+input[type=range]{width:100%}
+button{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--live);outline-offset:2px}
+.g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+svg{width:100%;height:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;touch-action:manipulation}
+.part{fill:var(--card);stroke:var(--ink);stroke-width:1.5}
+.t{fill:var(--ink);font-size:13px;font-family:inherit}.s{font-size:11px;fill:var(--mute)}
+.int{stroke:var(--mute);stroke-width:2;fill:none}
+.bar2{fill:var(--bg);stroke:var(--mute);stroke-width:1.2}
+.brk{fill:var(--card);stroke:var(--ink);stroke-width:2}.brk.on{fill:var(--live)}
+.term{fill:var(--card);stroke:var(--ink);stroke-width:2}.term.sel{fill:var(--live)}
+.w{fill:none;stroke-width:4;stroke-linecap:round}.wL{stroke:var(--wl)}.wN{stroke:var(--wn)}.wG{stroke:var(--wg)}
+.wy{fill:none;stroke:var(--wy);stroke-width:4;stroke-dasharray:6 6}
+.hit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.hot{stroke:var(--bad)!important;stroke-width:6}.warm{stroke:var(--warn)!important;stroke-width:5}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--mute);margin:6px 0}
+.legend i{display:inline-block;width:22px;height:6px;border-radius:3px;vertical-align:middle;margin-right:5px}
+ul.msg{margin:8px 0 0;padding-left:18px}
+ul.msg li.bad{color:var(--bad)}ul.msg li.warn{color:var(--warn)}ul.msg li.ok{color:var(--ok)}ul.msg li.info{color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{font-size:.85rem;padding:4px 8px}
+.ap{display:grid;gap:8px;grid-template-columns:1.4fr 1.6fr 1fr auto auto;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+@media(max-width:700px){.ap{grid-template-columns:1fr 1fr}}
+.pin{display:inline-block;width:7px;height:18px;border-radius:2px;margin:0 2px;vertical-align:middle}
+.pin.L{background:var(--wl)}.pin.N{background:var(--wn)}.pin.G{background:var(--wg)}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+.big div{border:1px solid var(--line);border-radius:8px;padding:6px 10px}.big strong{display:block;font-size:1.25rem}.big span{font-size:.8rem;color:var(--mute)}
+.bar{margin:8px 0}.bar .t2{display:flex;justify-content:space-between;font-size:.9rem}
+.bar .track{height:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.bar .fill{height:100%;background:var(--ok)}.bar .fill.warn{background:var(--warn)}.bar .fill.bad{background:var(--bad)}
+#info{background:var(--bg);border-radius:8px;padding:10px 12px;margin-top:10px;color:var(--mute)}
+footer{padding-bottom:28px;color:var(--mute);font-size:.85rem}
+</style>
+</head>
+<body>
+<nav aria-label="เลือกหน้า">
+  <a href="index.html">หน้า 1: คำนวณโหลดตามกฎของโอห์ม</a>
+  <a href="wiring.html">หน้า 2: ฝึกต่อวงจรแบบช่างไฟ</a>
+  <a href="planner.html">หน้า 3: วางแผนวงจรทั้งบ้าน</a>
+  <a href="house.html" aria-current="page">หน้า 4: ต่อไฟจากหม้อแปลงถึงปลั๊ก</a>
+</nav>
+<header>
+  <h1>ต่อไฟจากหม้อแปลงถึงปลั๊ก</h1>
+  <p>อุปกรณ์จริงทุกชิ้นมีพอร์ตครบ ต่อสายตั้งแต่หม้อแปลง มิเตอร์ ตู้คอนซูเมอร์ ไปจนถึงปลั๊ก แล้วนำเครื่องใช้ไฟฟ้า (สายไฟมีปลั๊ก 2 หรือ 3 ขา) ไปเสียบ ดูว่าแต่ละจุดเกิดอะไรขึ้น</p>
+</header>
+<main>
+  <section>
+    <h2>1. ตั้งค่าอุปกรณ์</h2>
+    <div class="g" id="set"></div>
+  </section>
+  <section>
+    <h2>2. ต่อสายและเปิดเบรกเกอร์</h2>
+    <p style="margin:0;color:var(--mute)">กดวงกลมสองจุดเพื่อต่อสาย กดเส้นสายเพื่อลบ กดที่เบรกเกอร์เพื่อ ON/OFF กดที่ตัวอุปกรณ์เพื่ออ่านคำอธิบายพอร์ต ต่อสายได้เฉพาะตอนเมนเบรกเกอร์ OFF</p>
+    <div class="legend"><span><i style="background:var(--wl)"></i>L ไฟ</span><span><i style="background:var(--wn)"></i>N นิวทรัล</span><span><i style="background:var(--wg)"></i>G สายดิน</span></div>
+    <svg id="board" viewBox="0 0 780 400" role="img" aria-label="กระดานต่อไฟตั้งแต่หม้อแปลงถึงปลั๊ก"></svg>
+    <div id="info">กดที่อุปกรณ์บนกระดานเพื่ออ่านว่ามีพอร์ตอะไรบ้าง</div>
+    <ul class="msg" id="msg" aria-live="polite"></ul>
+    <div id="res"></div>
+  </section>
+  <section>
+    <h2>3. เครื่องใช้ไฟฟ้า (สายไฟพร้อมปลั๊ก) นำไปเสียบปลั๊กบนกระดาน</h2>
+    <div class="chips" id="cat"></div>
+    <div id="apl"></div>
+  </section>
+</main>
+<footer>เพื่อการเรียนรู้เท่านั้น ในความจริงงานก่อนมิเตอร์เป็นของการไฟฟ้า และงานในตู้ต้องให้ช่างไฟที่มีใบอนุญาตทำ</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const V = 220, RHO = 0.0175;
+const meters = [{n:"5(15) A",i:15},{n:"15(45) A",i:45},{n:"30(100) A",i:100}];
+const brks = [10,16,20,25,32,40,50];
+const cab = [{a:1.5,i:15},{a:2.5,i:21},{a:4,i:28},{a:6,i:36},{a:10,i:50}];
+/* pins = จำนวนขาของปลั๊กเครื่องใช้ไฟฟ้า (3 ขา = มีขาดินสำหรับตัวถังโลหะ), d = ควรแยกวงจร */
+const APPS = [
+  {n:"โคมไฟ LED",p:10,pins:2},{n:"พัดลม",p:50,pins:2},{n:"ทีวี",p:100,pins:2},{n:"ตู้เย็น",p:150,pins:3},
+  {n:"หม้อหุงข้าว",p:700,pins:3},{n:"แอร์ 12,000 BTU",p:1100,pins:3,d:1},{n:"เตารีด",p:1000,pins:3},
+  {n:"กาต้มน้ำ",p:1800,pins:3},{n:"เครื่องทำน้ำอุ่น",p:4500,pins:3,d:1}
+];
+
+/* ===== 1) อุปกรณ์และพอร์ต: t(รหัส, x, y, ทิศสาย, สี, ป้าย) ===== */
+const t = (id,x,y,s,c,lab="") => ({id,x,y,s,c,lab});
+const sock = (id,y) => ({id, nm:"ปลั๊ก "+id[1], x:660, y, w:100, h:110,
+  info:"ปลั๊กเต้ารับ 3 รู: L (ไฟ), N (นิวทรัล), G (สายดิน) ต้องเดินสายมาจากเบรกเกอร์ย่อย, N bar และ G bar ของตู้ เครื่องใช้ไฟฟ้าที่มีปลั๊ก 2 ขา (L,N) หรือ 3 ขา (L,N,G) เสียบได้",
+  terms:[t(id+".L",660,y+35,-1,"L","L"), t(id+".N",660,y+60,-1,"N","N"), t(id+".G",660,y+85,-1,"G","G")]});
+const PARTS = [
+  {id:"T", nm:"หม้อแปลงเสาไฟ", sub:"22 kV → 220 V", x:10, y:130, w:110, h:130,
+   info:"หม้อแปลงบนเสาไฟ ลดไฟแรงสูง 22,000 V ให้เหลือ 220 V มีพอร์ตขาออก 2 ขั้ว คือ L (สายไฟ) และ N (นิวทรัล ซึ่งต่อลงดินที่หม้อแปลง) สายสองเส้นนี้มีไฟตลอดเวลาจนถึงมิเตอร์",
+   terms:[t("T.L",120,170,1,"L","L ออก"), t("T.N",120,230,1,"N","N ออก")]},
+  {id:"M", nm:"มิเตอร์ kWh", x:175, y:130, w:100, h:130,
+   info:"มิเตอร์ไฟ 1 เฟส มี 4 พอร์ต: L เข้า, N เข้า (ฝั่งการไฟฟ้า) และ L ออก, N ออก (ฝั่งบ้าน) ภายในสาย L ผ่านขดวัดกระแส ส่วน N ผ่านตรง",
+   terms:[t("M.Li",175,170,-1,"L","L เข้า"), t("M.Ni",175,230,-1,"N","N เข้า"), t("M.Lo",275,170,1,"L","L ออก"), t("M.No",275,230,1,"N","N ออก")]},
+  {id:"C", nm:"ตู้คอนซูเมอร์", x:335, y:20, w:225, h:360,
+   info:"ตู้คอนซูเมอร์ มีพอร์ต L เข้า (ผ่านเมนเบรกเกอร์ไปบัสบาร์แล้วแยกเป็นเบรกเกอร์ย่อย B1 B2 ซึ่งแต่ละตัวมีพอร์ตขาออกไปวงจร), N bar รวมสาย N ทุกวงจร (1 พอร์ตเข้า 2 พอร์ตออก) และ G bar รวมสายดินทุกวงจร ต้องต่อไปที่แท่งกราวด์",
+   terms:[t("C.Li",335,70,-1,"L","L เข้า"), t("C.Ni",335,230,-1,"N","N เข้า"), t("C.Gi",335,320,-1,"G","G เข้า"),
+          t("C.B1",560,60,1,"L"), t("C.B2",560,125,1,"L"), t("C.N1",560,215,1,"N"), t("C.N2",560,245,1,"N"), t("C.G1",560,305,1,"G"), t("C.G2",560,335,1,"G")]},
+  {id:"R", nm:"แท่งกราวด์", x:175, y:310, w:100, h:70,
+   info:"แท่งทองแดงตอกลงดิน มี 1 พอร์ต (G) ต่อกับ G bar ในตู้ เพื่อให้กระแสไฟรั่วจากตัวเครื่องไหลลงดินแทนที่จะไหลผ่านตัวคน",
+   terms:[t("R.G",275,345,1,"G","G")]},
+  sock("K1",20), sock("K2",160)
+];
+const TERMS = PARTS.flatMap(p => p.terms), TM = Object.fromEntries(TERMS.map(x => [x.id,x]));
+
+/* ===== 2) สถานะ ===== */
+let wires=[], sel=null, ap=[], uid=0;
+const st = {m:false, b1:true, b2:true};
+let view = {m:[], lit:{}, heat:{}, res:null, v:{}, Pm:0};
+
+/* ===== 3) จำลองเครือข่าย: พอร์ตที่ต่อสายหากันคือจุดเดียวกัน (union-find) ===== */
+function net(m,b1,b2){
+  const p={}; [...TERMS.map(x=>x.id),"C.bus"].forEach(i=>p[i]=i);
+  const f=x=>{while(p[x]!==x)x=p[x];return x}, u=(a,b)=>{p[f(a)]=f(b)};
+  wires.forEach(w=>u(w[0],w[1]));
+  u("M.Li","M.Lo"); u("M.Ni","M.No");                       // ภายในมิเตอร์
+  u("C.Ni","C.N1"); u("C.Ni","C.N2"); u("C.Gi","C.G1"); u("C.Gi","C.G2");   // N bar และ G bar
+  if (m){ u("C.Li","C.bus"); if (b1) u("C.bus","C.B1"); if (b2) u("C.bus","C.B2"); } // เมนเบรกเกอร์และเบรกเกอร์ย่อย
+  return f;
+}
+const cfg = () => ({meter:meters[$("sm").value].i, main:brks[$("sx").value],
+  br:{1:brks[$("sb1").value],2:brks[$("sb2").value]}, w:{1:cab[$("sw1").value],2:cab[$("sw2").value]}, len:{1:+$("sl1").value,2:+$("sl2").value}});
+
+function analyze(){
+  const c=cfg(), M=[], add=(k,x)=>M.push([k,x]);
+  const out={m:M, lit:{}, heat:{}, res:null, v:{}, Pm:0};
+  const f0=net(false,1,1), fa=net(true,1,1);
+  if (f0("T.L")===f0("T.N")){ st.m=false; add("bad","ลัดวงจร L-N ก่อนเมนเบรกเกอร์! ฟิวส์หม้อแปลงจะขาด ไฟดับทั้งซอย ลบสายที่ต่อผิดออก"); return out; }
+  if (st.m && fa("T.L")===fa("T.N")){ st.m=false; add("bad","ลัดวงจร L-N หลังเมนเบรกเกอร์ กระแสพุ่งสูง เมนเบรกเกอร์จึงตัดอัตโนมัติ"); return out; }
+  const fn=net(st.m,st.b1,st.b2);
+  if (fn("T.L")===fn("R.G")) add("bad","สาย L ไปชนสายดิน! ไม่มีเครื่องตัดไฟรั่ว เบรกเกอร์ธรรมดาอาจไม่ตัด โครงเครื่องที่ต่อสายดินจะมีไฟ");
+
+  // รายการตรวจ: เห็นทันทีว่าขาดสายตรงไหน (ก่อนเปิดเป็น info หลังเปิดเป็น bad)
+  const chk=(ok,tx)=>add(ok?"ok":(st.m?"bad":"info"),(ok?"✓ ":"✗ ")+tx);
+  [["หม้อแปลง L → มิเตอร์ L เข้า","T.L","M.Li"],["หม้อแปลง N → มิเตอร์ N เข้า","T.N","M.Ni"],
+   ["มิเตอร์ L ออก → ตู้ L เข้า","M.Lo","C.Li"],["มิเตอร์ N ออก → ตู้ N เข้า","M.No","C.Ni"],
+   ["แท่งกราวด์ → ตู้ G เข้า","R.G","C.Gi"]].forEach(r => chk(f0(r[1])===f0(r[2]), r[0]));
+
+  // เบรกเกอร์ย่อยที่ป้อนแต่ละปลั๊ก (ลองปิดทีละตัวเพื่อดูว่า L ของปลั๊กมาจากตัวไหน)
+  const fed={}, pw={};
+  [1,2].forEach(k => {
+    const used = ap.some(a=>a.plug===k) || wires.some(w=>w[0].startsWith("K"+k)||w[1].startsWith("K"+k));
+    if (!used) return;
+    fed[k]=0; [1,2].forEach(b => { if(!fed[k]){ const g=net(true,b===1,b===2); if (g("K"+k+".L")===g("C.bus")) fed[k]=b; } });
+    chk(fed[k]>0, `ปลั๊ก ${k}: L มาจากเบรกเกอร์ย่อย`);
+    chk(f0("K"+k+".N")===f0("C.Ni"), `ปลั๊ก ${k}: N ต่อกับ N bar`);
+    chk(f0("K"+k+".G")===f0("C.Gi"), `ปลั๊ก ${k}: G ต่อกับ G bar`);
+    pw[k] = st.m && fn("K"+k+".L")===fn("T.L") && fn("K"+k+".N")===fn("T.N");
+    if (st.m && fn("K"+k+".L")===fn("T.N") && fn("K"+k+".N")===fn("T.L")) add("warn",`ปลั๊ก ${k}: ต่อ L กับ N สลับขั้ว`);
+  });
+
+  // รวมโหลดของแต่ละวงจร แล้วคำนวณด้วยกฎของโอห์ม
+  const Pb={0:0,1:0,2:0};
+  ap.forEach(a => { if (a.on && pw[a.plug]) Pb[fed[a.plug]] += APPS[a.k].p; });
+  const rb={};
+  [1,2].forEach(b => { const P=Pb[b]; if(!P){rb[b]={P:0,I:0};return;}
+    const Rl=V*V/P, Rw=RHO*2*c.len[b]/c.w[b].a, I=V/(Rl+Rw);
+    rb[b]={P, I, Vl:V-I*Rw, pct:I*Rw/V*100, Pw:I*I*Rw}; });
+  // เบรกเกอร์ย่อยตัดก่อน แล้วค่อยตรวจเมนเบรกเกอร์
+  [1,2].forEach(b => { if (st.m && st["b"+b] && rb[b].I > c.br[b]){ st["b"+b]=false; rb[b].tr=true; add("bad",`เบรกเกอร์ B${b} (${c.br[b]} A) ตัดวงจร เพราะกระแส ${rb[b].I.toFixed(1)} A เกินพิกัด`); } });
+  const Im = [1,2].reduce((s,b)=>s+(rb[b].tr?0:rb[b].I),0) + Pb[0]/V;
+  if (st.m && Im > c.main){ st.m=false; add("bad",`เมนเบรกเกอร์ ${c.main} A ตัดวงจร เพราะกระแสรวม ${Im.toFixed(1)} A เกินพิกัด`); }
+  const live = st.m;
+
+  [1,2].forEach(b => { const r=rb[b]; if(!r.P) return;
+    if (r.I > c.w[b].i) add("bad",`B${b}: กระแส ${r.I.toFixed(1)} A เกินที่สาย ${c.w[b].a} ตร.มม. รับได้ (${c.w[b].i} A) สายร้อนจัด เสี่ยงไฟไหม้`);
+    if (c.br[b] > c.w[b].i) add("bad",`B${b}: เบรกเกอร์ ${c.br[b]} A ใหญ่กว่าที่สายรับได้ สายอาจไหม้ก่อนเบรกเกอร์ตัด`);
+    if (r.pct > 5) add("warn",`B${b}: แรงดันตก ${r.pct.toFixed(1)}% เครื่องใช้ไฟฟ้าได้ ${r.Vl.toFixed(0)} V กำลังไม่เต็ม`);
+    if (live && !r.tr){ out.heat[b]=r.I/c.w[b].i; } });
+  if (Im > c.meter) add("bad",`กระแสรวม ${Im.toFixed(1)} A เกินพิกัดมิเตอร์`);
+  if (Pb[0]) add("warn","มีปลั๊กที่ต่อตรงจากเมน ไม่ผ่านเบรกเกอร์ย่อย");
+  [1,2].forEach(b => { const on=ap.filter(a=>a.on&&pw[a.plug]&&fed[a.plug]===b), d=on.find(a=>APPS[a.k].d);
+    if (d && on.length>1) add("warn",`B${b}: ${APPS[d.k].n} ควรแยกวงจรเฉพาะของตัวเอง`); });
+  ap.forEach(a => { const A=APPS[a.k]; if (a.plug && A.pins===3 && f0("K"+a.plug+".G")!==f0("R.G"))
+    add("bad",`${A.n} มีปลั๊ก 3 ขา แต่ปลั๊ก ${a.plug} ไม่ต่อสายดินถึงแท่งกราวด์ ถ้าไฟรั่วจะดูดคน`); });
+  if (!ap.length) add("info","เพิ่มเครื่องใช้ไฟฟ้าด้านล่าง แล้วเลือกปลั๊กที่จะเสียบ");
+
+  // ผลลัพธ์สำหรับวาด
+  ap.forEach(a => { const r=rb[fed[a.plug]]; if (live && a.on && pw[a.plug] && r && !r.tr){ out.lit[a.id]=r.Vl/V; out.v[a.id]=r.Vl; } });
+  out.heat2 = {}; [1,2].forEach(k => { if (fed[k]) out.heat2[k]=out.heat[fed[k]]||0; });
+  out.Pm = live ? [1,2].reduce((s,b)=>s+(rb[b].tr?0:rb[b].P),0)+Pb[0] : 0;
+  if (Im>0) out.res={rb, Im, c, Pt:Pb[0]+Pb[1]+Pb[2]};
+  return out;
+}
+
+/* ===== 4) วาด ===== */
+const brkSvg=(id,x,y,w,label)=>`<g data-brk="${id}" style="cursor:pointer"><rect class="brk ${st[id]?"on":""}" x="${x}" y="${y}" width="${w}" height="40" rx="5"/><text class="t" x="${x+w/2}" y="${y+17}" text-anchor="middle">${label}</text><text class="t" x="${x+w/2}" y="${y+33}" text-anchor="middle" font-weight="700">${st[id]?"ON":"OFF"}</text></g>`;
+function draw(){
+  let s="";
+  PARTS.forEach(p => {
+    s+=`<rect class="part" data-p="${p.id}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="8" style="cursor:pointer"/><text class="t" x="${p.x+p.w/2}" y="${p.y+p.h-8}" text-anchor="middle" font-weight="600">${p.nm}</text>`;
+    if (p.sub) s+=`<text class="s" x="${p.x+p.w/2}" y="${p.y+24}" text-anchor="middle">${p.sub}</text>`;
+    if (p.id==="M") s+=`<text class="t" x="${p.x+50}" y="${p.y+95}" text-anchor="middle">${view.Pm?"ใช้ "+view.Pm+" W":"ไม่มีโหลด"}</text>`;
+    if (p.id[0]==="K"){ const n=ap.filter(a=>a.plug===+p.id[1]).map(a=>APPS[a.k].n); n.forEach((x,i)=>{ s+=`<text class="s" x="${p.x+30}" y="${p.y+45+i*14}">เสียบ: ${x}</text>`; }); }
+    p.terms.forEach(x => { if (x.lab) s+= x.s===1 ? `<text class="t" x="${x.x-12}" y="${x.y+4}" text-anchor="end">${x.lab}</text>` : `<text class="t" x="${x.x+12}" y="${x.y+4}">${x.lab}</text>`; });
+  });
+  s+=`<path class="int" d="M395 70H395M465 70H472M472 60V125M472 60H482M472 125H482"/>`
+   + brkSvg("m",395,50,70,"เมน") + brkSvg("b1",482,40,66,"B1") + brkSvg("b2",482,105,66,"B2")
+   + `<rect class="bar2" x="395" y="205" width="150" height="50" rx="4"/><text class="s" x="470" y="234" text-anchor="middle">N bar (รวมสาย N)</text>`
+   + `<rect class="bar2" x="395" y="295" width="150" height="60" rx="4"/><text class="s" x="470" y="329" text-anchor="middle">G bar (รวมสายดิน)</text>`;
+  wires.forEach((w,i) => {
+    const a=TM[w[0]], b=TM[w[1]], d=`M${a.x} ${a.y}C${a.x+a.s*60} ${a.y} ${b.x+b.s*60} ${b.y} ${b.x} ${b.y}`;
+    const sk=[a,b].find(x=>x.id[0]==="K"&&x.c!=="G"), h=sk?(view.heat2||{})[sk.id[1]]||0:0;
+    s+=`<path class="w w${a.c} ${h>1?"hot":h>.8?"warm":""}" d="${d}"/>`+(a.c==="G"?`<path class="wy" d="${d}"/>`:"")+`<path class="hit" data-w="${i}" d="${d}"/>`;
+  });
+  TERMS.forEach(x => { s+=`<circle class="term ${sel===x.id?"sel":""}" cx="${x.x}" cy="${x.y}" r="7" pointer-events="none"/><circle data-t="${x.id}" cx="${x.x}" cy="${x.y}" r="10" fill="transparent" style="cursor:pointer"/>`; });
+  $("board").innerHTML=s;
+  $("msg").innerHTML=view.m.map(m=>`<li class="${m[0]}">${m[1]}</li>`).join("");
+  $("res").innerHTML=panel();
+  drawAp();
+}
+function panel(){
+  const r=view.res; if(!r) return "";
+  const bar=(tx,I,lim)=>{const q=I/lim,c=q>1?"bad":q>.8?"warn":"";return `<div class="bar"><div class="t2"><span>${tx}</span><span>${I.toFixed(1)} / ${lim} A</span></div><div class="track"><div class="fill ${c}" style="width:${Math.min(q,1)*100}%"></div></div></div>`;};
+  let h=`<div class="big"><div><strong>${r.Pt} W</strong><span>โหลดรวมที่เสียบอยู่</span></div><div><strong>${r.Im.toFixed(1)} A</strong><span>กระแสรวมผ่านมิเตอร์</span></div></div>`
+   + bar("เทียบกับเมนเบรกเกอร์",r.Im,r.c.main)+bar("เทียบกับมิเตอร์",r.Im,r.c.meter);
+  [1,2].forEach(b => { const x=r.rb[b]; if(!x.P) return;
+    h+=`<div style="margin-top:10px"><b>วงจร B${b}</b> โหลด ${x.P} W แรงดันตก ${x.pct.toFixed(1)}% แรงดันที่เครื่อง ${x.Vl.toFixed(0)} V ความร้อนในสาย ${x.Pw.toFixed(0)} W</div>`
+     + bar(`B${b} เทียบกับเบรกเกอร์`,x.I,r.c.br[b])+bar(`B${b} เทียบกับสายไฟ`,x.I,r.c.w[b].i); });
+  return h;
+}
+function drawAp(){
+  $("apl").innerHTML = ap.map((a,i) => { const A=APPS[a.k], v=view.v[a.id];
+    const pins = `<i class="pin L"></i><i class="pin N"></i>`+(A.pins===3?`<i class="pin G"></i>`:"");
+    return `<div class="ap"><span><b>${A.n}</b> ${A.p} W</span><span>สายไฟปลั๊ก ${A.pins} ขา ${pins}${v?` <small>ได้ ${v.toFixed(0)} V</small>`:""}</span>
+      <select data-s="${i}" aria-label="เสียบปลั๊ก"><option value="0">ไม่เสียบ</option><option value="1" ${a.plug===1?"selected":""}>เสียบปลั๊ก 1</option><option value="2" ${a.plug===2?"selected":""}>เสียบปลั๊ก 2</option></select>
+      <label><input type="checkbox" data-o="${i}" ${a.on?"checked":""}> เปิดเครื่อง</label><button data-d="${i}">เอาออก</button></div>`; }).join("");
+}
+function run(){ view=analyze(); draw(); }
+
+/* ===== 5) ปฏิกิริยาเมื่อผู้ใช้กด ===== */
+const lock = () => { view.m=[["bad","ปิดเมนเบรกเกอร์ก่อนต่อหรือถอดสาย ช่างไฟต้องตัดไฟก่อนทุกครั้ง"]]; draw(); };
+$("board").addEventListener("click", e => {
+  const tt=e.target.closest("[data-t]"), w=e.target.closest("[data-w]"), k=e.target.closest("[data-brk]"), p=e.target.closest("[data-p]");
+  if (tt||w){ if (st.m) return lock(); }
+  if (tt){ const id=tt.dataset.t;
+    if (!sel) sel=id; else if (sel===id) sel=null;
+    else { if (!wires.some(x=>(x[0]===sel&&x[1]===id)||(x[0]===id&&x[1]===sel))) wires.push([sel,id]); sel=null; } }
+  else if (w) wires.splice(+w.dataset.w,1);
+  else if (k) st[k.dataset.brk]=!st[k.dataset.brk];
+  else if (p) $("info").textContent=PARTS.find(x=>x.id===p.dataset.p).info;
+  run();
+});
+$("cat").innerHTML = APPS.map((a,k)=>`<button data-k="${k}">+ ${a.n} ${a.p} W</button>`).join("");
+$("cat").addEventListener("click", e => { const b=e.target.closest("button"); if(!b) return; ap.push({id:++uid,k:+b.dataset.k,plug:0,on:true}); run(); });
+$("apl").addEventListener("change", e => {
+  const el=e.target;
+  if (el.dataset.s!==undefined){ const a=ap[+el.dataset.s], n=+el.value;
+    if (n && ap.filter(x=>x!==a&&x.plug===n).length>=2){ el.value=a.plug; view.m=[["warn","ปลั๊กหนึ่งตัวมี 2 ช่องเสียบ เต็มแล้ว ลองเสียบปลั๊กอีกตัว"]]; return draw(); }
+    a.plug=n; }
+  if (el.dataset.o!==undefined) ap[+el.dataset.o].on=el.checked;
+  run();
+});
+$("apl").addEventListener("click", e => { const b=e.target.closest("[data-d]"); if(b){ ap.splice(+b.dataset.d,1); run(); } });
+
+const opt=(arr,v)=>arr.map((x,k)=>`<option value="${k}" ${k===v?"selected":""}>${x}</option>`).join("");
+$("set").innerHTML = `<label>มิเตอร์<select id="sm">${opt(meters.map(m=>m.n),1)}</select></label>
+  <label>เมนเบรกเกอร์<select id="sx">${opt(brks.map(b=>b+" A"),4)}</select></label>`
+  + [1,2].map(b=>`<label>เบรกเกอร์ย่อย B${b}<select id="sb${b}">${opt(brks.map(x=>x+" A"),1)}</select></label>
+  <label>สายไฟ B${b}<select id="sw${b}">${opt(cab.map(w=>w.a+" ตร.มม. (รับ "+w.i+" A)"),1)}</select></label>
+  <label>ความยาวสาย B${b}: <b id="sv${b}">15</b> เมตร<input id="sl${b}" type="range" min="1" max="100" value="15"></label>`).join("");
+$("set").addEventListener("input", () => { [1,2].forEach(b=>$("sv"+b).textContent=$("sl"+b).value); run(); });
+run();
+</script>
+</body>
+</html>
